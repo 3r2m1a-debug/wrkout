@@ -267,7 +267,7 @@ function session(key,w,items,d){
   const ov=d&&entries.get('ov_'+d);const o=ov&&ov.key===key?ov.opts||{}:{};
   const T=(t)=>({t,test:1});
   const L=(t,lift,bw)=>({t,lift,bw:!!bw});
-  const lite=w===2;
+  const lite=w===2||!!o.lite;
   const s=x=>lite?Math.max(2,x-1):x;
   const cb=COMBO[Math.max(0,Math.min(6,w))];
   const c=caps(items);
@@ -320,7 +320,7 @@ function session(key,w,items,d){
   let note=o.z2&&key==='cond'?'':(notes[key]||'');
   if(!c.w&&['forcaA','duro','cond'].includes(key))note='Sem peso: leve cada série a 1–2 reps da falha, senão não estimula músculo. '+note;
   if(c.gym&&['forcaA','duro','cond'].includes(key))note='Com máquinas: pode trocar por leg press, supino ou remada na máquina, mesma faixa de reps. '+note;
-  if(lite)note='Semana leve: uma série a menos em tudo, mesma carga. '+note;
+  if(lite)note=(w===2?'Semana leve':'Dia leve pela carga da Luna')+': uma série a menos em tudo, mesma carga. '+note;
   if(w===1&&(key==='duro'||key==='z2b'))note='Natal: se perder Qui ou Sex, faça no próximo dia livre sem colar dois ALTOS. '+note;
   return{key,label:(ov&&ov.key===key&&ov.label)||TYPES[key],level:(ov&&ov.key===key&&ov.level)||LEVEL[key],min:MIN[key],blocks:BB,note:((ov&&ov.key===key&&ov.why?ov.why+' ':'')+note).trim()};
 }
