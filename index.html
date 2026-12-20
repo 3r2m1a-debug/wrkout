@@ -40,7 +40,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px 112px}
 header{position:relative;overflow:hidden;background:#000;color:#f4f4f2}
 header::after{content:"";display:block;height:14px;width:calc(100% - 32px);max-width:728px;margin:0 auto 16px;
 background:repeating-linear-gradient(90deg,#e2ff3b 0 2px,transparent 2px 7px);-webkit-mask-image:linear-gradient(90deg,#000 0 62%,#0004 62%);mask-image:linear-gradient(90deg,#000 0 62%,#0004 62%);opacity:.9}
-header .in{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:28px 16px 14px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+header .in{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,0px)) 16px 14px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 header h1{font-weight:600;font-size:clamp(32px,8.5vw,52px);line-height:1;letter-spacing:-.02em}
 header h1 img.tt{display:block;width:min(100%,340px);height:auto;margin:-14px 0 -10px -10px;-webkit-mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,#000 60%,transparent 100%)}
 header p{margin:8px 0 0;font-family:var(--m);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a6a6a1}
@@ -49,7 +49,8 @@ header p{margin:8px 0 0;font-family:var(--m);font-size:12px;letter-spacing:.14em
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes sheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 
-nav{position:sticky;top:0;z-index:5;background:light-dark(#f1f1efee,#000e);padding:10px 0;backdrop-filter:blur(8px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:6;pointer-events:none}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:light-dark(#f1f1efee,#000e);padding:10px 0;backdrop-filter:blur(8px)}
 nav .in{max-width:728px;margin:0 16px;display:flex;padding:3px;background:light-dark(#e4e4e0,#161616);border-radius:10px}
 @media(min-width:760px){nav .in{margin:0 auto}}
 nav button{flex:1;background:none;border:0;padding:8px 4px;min-height:44px;border-radius:8px;font-family:var(--m);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
