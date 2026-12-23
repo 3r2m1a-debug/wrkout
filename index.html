@@ -271,7 +271,7 @@ nav button{flex:1 1 auto}
       <div class="combo" id="cbNow" style="margin-top:12px"></div><div class="keys" id="cbKeys"></div>
       <div class="row"><button class="btn" id="cbSave" type="button">Salvar combo</button><button class="btn ghost" id="cbBack" type="button">Desfazer</button></div>
       <ul class="list" id="cbList"></ul></div>
-    <div class="card"><h3>Golpes, defesa e footwork</h3><p class="meta" style="margin:0">Os treinadores chamam os socos por número. Frente é a mão da frente e trás é a de trás, então vale para as duas bases. “Corpo” manda o soco nas costelas ou no estômago.</p><div class="tech" id="tech" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Golpes, defesa e footwork</h3><p class="meta" style="margin:0">Os números seguem o sistema de Cus D'Amato: 1 gancho de frente na cabeça, 2 direto ou gancho de trás na cabeça, 3 upper de frente, 4 upper de trás, 5 gancho de frente no corpo, 6 gancho de trás no corpo, 7 jab na cabeça, 8 jab no corpo. Frente é a mão da frente e trás a de trás, então vale para as duas bases.</p><div class="tech" id="tech" style="margin-top:8px"></div></div>
   </div>
 </section>
 
@@ -347,7 +347,7 @@ const DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const fmt=s=>{const d=parse(s);return DN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)};
 
 const PH=['Base · teste inicial','Base · Natal','Semana leve · Ano Novo','Velocidade','Velocidade','Lático','Lático · teste final'];
-const COMBO=[['1-1-2 (jab duplo + direto)','distância e guarda voltando'],['1-2-3 (jab, direto, gancho de esquerda)','pivô e saída lateral'],['revisão 1-2 e 1-2-3','relaxar ombros, respirar'],['jab ao corpo + direto à cabeça','trocar de nível'],['1-2, esquiva, 2-3','contra-ataque depois da esquiva'],['gancho ao corpo, gancho à cabeça, direto','ângulos'],['livre: junte tudo em ritmo de luta','volume com técnica limpa']];
+const COMBO=[['7-7-2 (jab duplo + direto)','distância e guarda voltando'],['7-2-1 (jab, direto, gancho de esquerda)','pivô e saída lateral'],['revisão 7-2 e 7-2-1','relaxar ombros, respirar'],['8-2 (jab ao corpo + direto à cabeça)','trocar de nível'],['7-2, esquiva, 2-1','contra-ataque depois da esquiva'],['5-1-2 (gancho ao corpo, gancho à cabeça, direto)','ângulos'],['livre: junte tudo em ritmo de luta','volume com técnica limpa']];
 let HRMAX=0;
 const rng=(a,b)=>HRMAX?` (${Math.round(HRMAX*a)}–${Math.round(HRMAX*b)} bpm)`:'';
 const EQ={saco:'Saco',luvas:'Luvas',corda:'Corda',pesos:'Halteres/KB',barra:'Barra fixa',cardio:'Bike, esteira ou lugar p/ correr',parceiro:'Parceiro',academia:'Academia c/ máquinas'};
@@ -613,38 +613,44 @@ $('xpick').addEventListener('change',e=>{const f=e.target.files&&e.target.files[
 $('ximp').addEventListener('click',()=>openX('imp'));
 
 /* ---------- boxe: treinador de rounds (vindo do Boxing coach) ---------- */
-const MV={1:['Jab','um'],2:['Direto','dois'],3:['Gancho','três'],4:['Gancho de trás','quatro'],5:['Upper','cinco'],6:['Upper de trás','seis'],
+/* Números de Cus D'Amato: 1 gancho de frente na cabeça, 2 direto ou gancho de trás na cabeça, 3 upper de frente, 4 upper de trás,
+   5 gancho de frente no corpo, 6 gancho de trás no corpo, 7 jab na cabeça, 8 jab no corpo. 2h = gancho de trás (também é 2).
+   2b, 3b e 4b ficam fora do sistema (direto e uppers no corpo) e aparecem como "2 corpo", "3 corpo", "4 corpo". */
+const MV={7:['Jab','sete'],8:['Jab no corpo','oito'],2:['Direto','dois'],'2h':['Gancho de trás','dois'],1:['Gancho','um'],5:['Gancho no corpo','cinco'],6:['Gancho de trás no corpo','seis'],3:['Upper','três'],4:['Upper de trás','quatro'],
+  '2b':['Direto no corpo','dois corpo'],'3b':['Upper no corpo','três corpo'],'4b':['Upper de trás no corpo','quatro corpo'],
   SL:['Esquiva à esquerda'],SR:['Esquiva à direita'],R:['Pêndulo'],B:['Bloqueio'],P:['Aparar'],SB:['Passo atrás'],IN:['Entrar'],CL:['Circular à esquerda'],CR:['Circular à direita'],PV:['Pivô'],GO:['Sem parar']};
-for(const n of[1,2,3,4,5,6])MV[n+'b']=[MV[n][0]+' no corpo',MV[n][1]+' corpo'];
-const isP=t=>/^[1-6]b?$/.test(t);
+const PUN=['1','2','2h','3','4','5','6','7','8','2b','3b','4b'],isP=t=>PUN.includes(t);
+const OLD2NEW={'1':'7','1b':'8','2':'2','2b':'2b','3':'1','3b':'5','4':'2h','4b':'6','5':'3','5b':'3b','6':'4','6b':'4b'};
+function migrateCombos(){let ch=0;list('combo').filter(c=>c.v!==2).forEach(c=>{entries.set(c.id,{...c,moves:(c.moves||[]).map(t=>OLD2NEW[t]||t),v:2});ch++});if(ch)saveLocal()}
+migrateCombos();
 const BF={
   retos:{n:'Socos retos',cues:['Mão volta direto para o rosto','Gire o quadril e o calcanhar de trás no direto','Queixo baixo atrás do ombro da frente','Solte o ar em cada soco'],
-    p:['1,1 1,1 2,1 1 2,2,1 2 SB','1 2,1 1 2,1 2 1 2,1 2b,1b 2,2 1 2,1 SR 2','1 1 2 SB 2,1b 2 1 2,1 2 1 2 PV,1 SR 2 1 2,1 2b 1 2,2 1 2 CL']},
+    p:['7,7 7,7 2,7 7 2,2,7 2 SB','7 2,7 7 2,7 2 7 2,7 2b,8 2,2 7 2,7 SR 2','7 7 2 SB 2,8 2 7 2,7 2 7 2 PV,7 SR 2 7 2,7 2b 7 2,2 7 2 CL']},
   pes:{n:'Footwork',cues:['Mexa primeiro o pé do lado para onde vai','Nunca cruze os pés','Fique na ponta dos pés','Pés na largura dos ombros depois de cada passo'],
-    p:['CL,CR,IN 1,IN 1 2,SB,1 CL','IN 1 2 SB,1 2 CL 1 2,CR 2,1 PV 2,SB 2','1 2 PV 2 3,IN 1 2 3 SB 2,CL 1 CL 1 2,1 2 3 PV 1 2']},
+    p:['CL,CR,IN 7,IN 7 2,SB,7 CL','IN 7 2 SB,7 2 CL 7 2,CR 2,7 PV 2,SB 2','7 2 PV 2 1,IN 7 2 1 SB 2,CL 7 CL 7 2,7 2 1 PV 7 2']},
   defesa:{n:'Defesa e contra-ataque',cues:['Esquive só o necessário','Dobre os joelhos no pêndulo, não as costas','Olho no alvo o tempo todo','Contra-ataque assim que terminar a defesa'],
-    p:['B 2,SB 1 2,1 B,SR 2,P 2','SR 2 3,SL 3 2,1 SR 2,1 2 R 2,P 2 3,B B 2 3','1 SR 2 3 2,SR SL 3 2,1 2 R 2 3,1 2 3 R 3 2,P 1 2 SB 2']},
+    p:['B 2,SB 7 2,7 B,SR 2,P 2','SR 2 1,SL 1 2,7 SR 2,7 2 R 2,P 2 1,B B 2 1','7 SR 2 1 2,SR SL 1 2,7 2 R 2 1,7 2 1 R 1 2,P 7 2 SB 2']},
   ganchos:{n:'Ganchos e uppers',cues:['Cotovelo na altura do punho no gancho','Gire o pé da frente e o quadril com o gancho','Dobre os joelhos antes do upper, não baixe a mão','A outra mão colada no rosto'],
-    p:['3,1 3,1 2 3,2 3','1 2 3,1 2 3 2,2 3 2,5 2,1 6 3,1 2 5','1 6 3 2,5 2 3 2,1 2 5 2 3,3 4 3,1 2 3 6 3,6 3 2 R 2']},
+    p:['1,7 1,7 2 1,2 1','7 2 1,7 2 1 2,2 1 2,3 2,7 4 1,7 2 3','7 4 1 2,3 2 1 2,7 2 3 2 1,1 2h 1,7 2 1 4 1,4 1 2 R 2']},
   corpo:{n:'Socos no corpo',cues:['Dobre os joelhos para descer, costas retas','Proteja o queixo lá embaixo','Olhe o alvo antes de trocar de nível','Volte para cima atrás de um soco'],
-    p:['1b,1b 1,1 2b,2b','1 2 3b,1b 2,3b 3,2b 3,1 2b 3 2','1 2 3b 3 2,3 3b 2,1 6b 3 2,2b 3 2,1 2 3b 6 3']},
+    p:['8,8 7,7 2b,2b','7 2 5,8 2,5 1,2b 1,7 2b 1 2','7 2 5 1 2,1 5 2,7 4b 1 2,2b 1 2,7 2 5 4 1']},
   cond:{n:'Condicionamento',cues:['Respire em cada soco','Mãos altas, mesmo cansado','Curto e rápido vale mais que largo e lento','Solte os ombros entre as rajadas'],
-    p:['1 2,1 2 1 2,GO,1 1 2','1 2 3 2,1 2 1 2,GO,2 3 2','1 2 3 2 3 2,1 2 1 2 1 2,GO,1 6 3 2']},
+    p:['7 2,7 2 7 2,GO,7 7 2','7 2 1 2,7 2 7 2,GO,2 1 2','7 2 1 2 1 2,7 2 7 2 7 2,GO,7 4 1 2']},
   mix:{n:'Mistura',cues:['Prepare com o jab','Termine cada combinação com as mãos altas','Mexa-se depois de socar','Varie velocidade e força']},
   defpes:{n:'Footwork e defesa',cues:['Pés leves, nunca cruzados','Esquive só o necessário','Mexa-se depois de cada defesa']},
   semana:{n:'Combinação da semana',cues:['Devagar e perfeita primeiro, depois acelera','Mãos de volta à guarda no último soco']},
   meus:{n:'Meus combos',cues:['Comece devagar e limpo, depois acelera','Mãos de volta à guarda no último soco']}};
-const SEM=['1 1 2,1 1 2 SB,1 2,1 1 2 CL,1 1,1 1 2 PV','1 2 3,1 2 3 PV,1 2 3 CL,1 2,1 2 3 SB,3 2','1 2,1 2 3,1 1 2,1 2 SB,1 2 3 PV,1 1 2 CL',
-  '1b 2,1b 2 3,1 1b 2,1b 2 SB,1b 1 2,2b 3','1 2 SR 2 3,1 2 SL 3 2,1 SR 2 3,1 2 SR 2,1 2 R 2 3','3b 3 2,1 3b 3 2,3b 3 2 SB,1 2 3b 3 2,3b 3,1 2 3b 3',null];
+const SEM=['7 7 2,7 7 2 SB,7 2,7 7 2 CL,7 7,7 7 2 PV','7 2 1,7 2 1 PV,7 2 1 CL,7 2,7 2 1 SB,1 2','7 2,7 2 1,7 7 2,7 2 SB,7 2 1 PV,7 7 2 CL',
+  '8 2,8 2 1,7 8 2,8 2 SB,8 7 2,2b 1','7 2 SR 2 1,7 2 SL 1 2,7 SR 2 1,7 2 SR 2,7 2 R 2 1','5 1 2,7 5 1 2,5 1 2 SB,7 2 5 1 2,5 1,7 2 5 1',null];
 const FA={hands:['Baixei as mãos','Mãos de volta ao rosto depois de cada soco'],balance:['Perdi o equilíbrio','Arrume os pés antes da próxima combinação'],arms:['Soco só de braço','Empurre do chão e gire o quadril'],breath:['Prendi a respiração','Solte o ar em cada soco'],telegraph:['Avisei os socos','Soque direto da guarda, sem armar'],feet:['Pés colados ou cruzados','Pés leves, nunca cruzados'],chin:['Queixo alto','Queixo atrás do ombro'],gassed:['Cansei cedo','Soque a 70% e fique solto'],wrist:['Dor no punho ou nos dedos','Punho reto, acerte com os dois primeiros dedos']};
 const BOXT=new Set(['forcaA','tec','duro','z2b','cond','extra']);
-const TECH=[['1','Jab','Empurre com o pé de trás e mande a mão da frente reta. Gire o punho no fim, ombro protegendo o queixo, e volte pela mesma linha.','baixar a mão na volta.','jab no espelho, conferindo que a mão volta para o rosto.','retos'],
+const TECH=[['7 8','Jab','Empurre com o pé de trás e mande a mão da frente reta. Gire o punho no fim, ombro protegendo o queixo, e volte pela mesma linha.','baixar a mão na volta.','jab no espelho, conferindo que a mão volta para o rosto.','retos'],
 ['2','Direto','Gire o calcanhar de trás, o quadril e o ombro juntos e mande a mão de trás reta pelo meio. A mão da frente fica no rosto.','inclinar demais sobre o joelho da frente.','congele depois de cada um. Se não segura a pose, o peso foi longe demais.','retos'],
-['3','Gancho','Cotovelo na altura do punho, braço dobrado uns 90 graus. Gire o pé e o quadril da frente para o corpo levar o braço.','abrir o braço esticado.','pratique perto de uma parede: o gancho tem que passar sem bater nela.','ganchos'],
-['4','Gancho de trás','Mesmo desenho com a mão de trás. Gire o quadril de trás e mantenha curto.','puxar a mão para trás antes de soltar.','só solte depois de um gancho de frente, quando o peso já voltou.','ganchos'],
-['5','Upper','Dobre um pouco o joelho da frente e suba empurrando pela perna. Palma para você e o punho para na altura do queixo.','baixar a mão até a cintura.','comece com o cotovelo encostado nas costelas.','ganchos'],
-['6','Upper de trás','Dobre o joelho de trás, gire o quadril e suba. Funciona melhor de perto.','soltar de longe demais.','dê um passo curto para dentro antes de cada repetição.','ganchos'],
-['C','Socos no corpo','Dobre os dois joelhos até o ombro ficar na altura do alvo, soque e volte com a guarda fechada.','dobrar a cintura e olhar para o chão.','toque nas costelas e depois na cabeça: 3 corpo, 3.','corpo'],
+['1 5','Gancho','Cotovelo na altura do punho, braço dobrado uns 90 graus. Gire o pé e o quadril da frente para o corpo levar o braço.','abrir o braço esticado.','pratique perto de uma parede: o gancho tem que passar sem bater nela.','ganchos'],
+['2 6','Gancho de trás','Mesmo desenho com a mão de trás. Gire o quadril de trás e mantenha curto.','puxar a mão para trás antes de soltar.','só solte depois de um gancho de frente, quando o peso já voltou.','ganchos'],
+['3','Upper','Dobre um pouco o joelho da frente e suba empurrando pela perna. Palma para você e o punho para na altura do queixo.','baixar a mão até a cintura.','comece com o cotovelo encostado nas costelas.','ganchos'],
+['4','Upper de trás','Dobre o joelho de trás, gire o quadril e suba. Funciona melhor de perto.','soltar de longe demais.','dê um passo curto para dentro antes de cada repetição.','ganchos'],
+['C','Socos no corpo','Dobre os dois joelhos até o ombro ficar na altura do alvo, soque e volte com a guarda fechada.','dobrar a cintura e olhar para o chão.','toque nas costelas e depois na cabeça: 5, 1 (gancho no corpo, gancho na cabeça).','corpo'],
 ['E','Esquiva','Gire os ombros e dobre um pouco os joelhos para o soco passar pela orelha. A cabeça se move poucos centímetros.','inclinar tanto que não dá para contra-atacar.','pendure um barbante na altura do queixo e esquive dos dois lados.','defesa'],
 ['P','Pêndulo','Dobre os joelhos, faça um U pequeno com a cabeça por baixo do gancho e suba do outro lado pronto para socar.','dobrar para a frente e perder o alvo de vista.','passe por baixo de uma corda esticada na sala.','defesa'],
 ['A','Aparar e bloquear','Aparar: desvie o soco reto com a palma. Bloquear: luva colada na cabeça ou cotovelo nas costelas, e absorva.','esticar a mão para buscar o soco.','peça para alguém soltar jabs lentos. Cada aparada menor que a largura da mão.','defesa'],
@@ -656,7 +662,8 @@ const setBx=p=>put('bx',{...bx(),...p,kind:'bx'});
 const mm=s=>Math.floor(s/60)+':'+pad(s%60);
 const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const mirror=t=>bx().stance==='canhoto'?({SL:'SR',SR:'SL',CL:'CR',CR:'CL'})[t]||t:t;
-const lbl=t=>MV[t]?(bx().calls==='numeros'&&isP(t)?t[0]+(t[1]?' corpo':''):MV[t][0]):t;
+const num=t=>t[0]+(t[1]==='b'?' corpo':'');
+const lbl=t=>MV[t]?(bx().calls==='numeros'&&isP(t)?num(t):MV[t][0]):t;
 const sayT=t=>bx().calls==='numeros'&&isP(t)?MV[t][1]:t==='GO'?'Sem parar, dez segundos, vai':MV[t][0];
 const cmb=s=>s.split(',').map(x=>x.trim().split(' '));
 function bpool(f,w){const l=cl(bx().level,1,3);
@@ -683,20 +690,24 @@ function tspec(b,key,date){
 
 /* ---------- som: uma pista só, como no Roundz ---------- */
 let AU=null,AURL=null;
-function audioPrep(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  if(!AU){AU=new Audio();AU.preload='auto';AU.setAttribute('playsinline','');AU.addEventListener('ended',()=>{if(LV)finishTimer(true)})}}
+function audioPrep(){try{if(navigator.audioSession&&!(LV&&LV.intr))navigator.audioSession.type='playback'}catch(e){}
+  if(!AU){AU=new Audio();AU.preload='auto';AU.setAttribute('playsinline','');AU.addEventListener('ended',()=>{if(LV)finishTimer(true)});
+    /* o iOS pode pausar a pista quando a voz começa a falar: se não foi você que pausou, a pista volta sozinha
+       e o app passa a misturar o som com a voz (modo ambient) pelo resto da sessão */
+    AU.addEventListener('pause',()=>{if(!LV||LV.ended||LV.userPause)return;LV.intr=(LV.intr||0)+1;try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient'}catch(e){}resumeSoon(0)})}}
+function resumeSoon(n){if(!LV||LV.ended||LV.userPause||!AU||!AU.paused)return;try{const p=AU.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}if(n<20)setTimeout(()=>resumeSoon(n+1),250)}
 const syn=window.speechSynthesis;let VS=[];
 const lvs=()=>{try{VS=syn.getVoices()||[]}catch(e){}if($('bxvoice'))fillVoices()};if(syn){lvs();try{syn.addEventListener('voiceschanged',lvs)}catch(e){}}
 const myVoices=()=>VS.filter(v=>/^(pt|es)/i.test(v.lang)).sort((a,b)=>{const r=v=>/^pt[-_]BR/i.test(v.lang)?0:/^pt/i.test(v.lang)?1:2;return r(a)-r(b)||a.name.localeCompare(b.name)});
 function curVoice(){const B=bx(),M=myVoices();return M.find(v=>v.voiceURI===B.vname)||M.find(v=>/^pt[-_]BR/i.test(v.lang))||M.find(v=>/^pt/i.test(v.lang))||null}
 const isEs=()=>{const v=curVoice();return!!(v&&/^es/i.test(v.lang))};
-function say(t,force){if((!bx().voice&&!force)||!syn||!t)return;try{syn.cancel();const u=new SpeechSynthesisUtterance(t),v=curVoice();u.lang=v?v.lang:'pt-BR';if(v)u.voice=v;u.rate=+bx().rate||1.1;syn.speak(u)}catch(e){}}
+function say(t,force){if((!bx().voice&&!force)||!syn||!t)return;try{syn.cancel();const u=new SpeechSynthesisUtterance(t),v=curVoice();u.lang=v?v.lang:'pt-BR';if(v)u.voice=v;u.rate=+bx().rate||1.1;u.onend=u.onerror=()=>resumeSoon(0);syn.speak(u)}catch(e){}}
 function hush(){try{syn&&syn.cancel()}catch(e){}}
-const ES={1:['Jab','uno'],2:['Directo','dos'],3:['Gancho','tres'],4:['Gancho de atrás','cuatro'],5:['Uppercut','cinco'],6:['Uppercut de atrás','seis'],SL:['Esquiva a la izquierda'],SR:['Esquiva a la derecha'],R:['Rueda'],B:['Bloqueo'],P:['Desvía'],SB:['Paso atrás'],IN:['Entra'],CL:['Circula a la izquierda'],CR:['Circula a la derecha'],PV:['Pivote']};
-for(const n of[1,2,3,4,5,6])ES[n+'b']=[ES[n][0]+' al cuerpo',ES[n][1]+' cuerpo'];
+const ES={7:['Jab','siete'],8:['Jab al cuerpo','ocho'],2:['Directo','dos'],'2h':['Gancho de atrás','dos'],1:['Gancho','uno'],5:['Gancho al cuerpo','cinco'],6:['Gancho de atrás al cuerpo','seis'],3:['Uppercut','tres'],4:['Uppercut de atrás','cuatro'],'2b':['Directo al cuerpo','dos cuerpo'],'3b':['Uppercut al cuerpo','tres cuerpo'],'4b':['Uppercut de atrás al cuerpo','cuatro cuerpo'],SL:['Esquiva a la izquierda'],SR:['Esquiva a la derecha'],R:['Rueda'],B:['Bloqueo'],P:['Desvía'],SB:['Paso atrás'],IN:['Entra'],CL:['Circula a la izquierda'],CR:['Circula a la derecha'],PV:['Pivote']};
 
 /* ---------- boneco ---------- */
-const POS={1:[181,108],2:[219,108],3:[143,128],4:[257,128],5:[180,160],6:[220,160],'1b':[178,262],'2b':[222,262],'3b':[134,306],'4b':[266,306],'5b':[176,322],'6b':[224,322]};
+const POS={7:[200,92],1:[150,120],2:[250,120],3:[178,160],4:[222,160],5:[136,300],8:[200,282],6:[264,300],'2b':[222,252],'3b':[176,330],'4b':[224,330]};
+const tgOf=t=>t==='2h'?'2':t;
 function fig(){const sw=bx().stance==='canhoto';
   $('lvFig').innerHTML=`<defs><pattern id="pd" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#ffffff26"/></pattern></defs>
   <path d="M60 420H340" stroke="#e2ff3b" stroke-width="3" stroke-dasharray="2 5"/>
@@ -706,10 +717,10 @@ function fig(){const sw=bx().stance==='canhoto';
   <path d="M200 48C164 48 146 76 148 112C149 146 172 182 200 182C228 182 251 146 252 112C254 76 236 48 200 48Z" fill="#0f0f0f" stroke="#3a3a3a" stroke-width="2"/>
   <path d="M200 48C164 48 146 76 148 112C149 146 172 182 200 182C228 182 251 146 252 112C254 76 236 48 200 48Z" fill="url(#pd)"/>
   <path d="M118 262Q160 288 198 264Q240 288 282 262M200 216V372" fill="none" stroke="#2c2c2c" stroke-width="3" stroke-linecap="round"/>
-  ${Object.entries(POS).map(([k,[x,y]])=>`<g class="tg${k[1]?' b':''}" data-tg="${k}"><circle cx="${sw?400-x:x}" cy="${y}" r="16"/><text x="${sw?400-x:x}" y="${y+5.5}">${k[0]}</text></g>`).join('')}</g>`}
+  ${Object.entries(POS).map(([k,[x,y]])=>`<g class="tg${k[1]==='b'?' b':''}" data-tg="${k}"><circle cx="${sw?400-x:x}" cy="${y}" r="16"/><text x="${sw?400-x:x}" y="${y+5.5}">${k[0]}</text></g>`).join('')}</g>`}
 let hitT=[];const calm=window.matchMedia?matchMedia('(prefers-reduced-motion:reduce)'):{matches:false};
 function animate(seq,out){hitT.forEach(clearTimeout);hitT=[];const S=$('lvFig'),clr=()=>{S.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit'));const d=S.querySelector('.dm');if(d)d.style.transform=''};clr();
-  seq.forEach((t,i)=>hitT.push(setTimeout(()=>{clr();(out||[]).forEach((e,j)=>e.classList.toggle('on',j===i));const g=S.querySelector(`[data-tg="${t}"]`);g&&g.classList.add('hit');
+  seq.forEach((t,i)=>hitT.push(setTimeout(()=>{clr();(out||[]).forEach((e,j)=>e.classList.toggle('on',j===i));const g=S.querySelector(`[data-tg="${tgOf(t)}"]`);g&&g.classList.add('hit');
     const m={SL:[34,0],SR:[-34,0],CL:[40,0],CR:[-40,0],R:[0,-34],SB:[0,8],PV:[-50,0]}[t];const d=S.querySelector('.dm');if(m&&d&&!calm.matches)d.style.transform=`translate(${m[0]}px,${m[1]}px)`},450+i*430)));
   hitT.push(setTimeout(()=>{clr();(out||[]).forEach(e=>e.classList.remove('on'))},600+seq.length*430))}
 
@@ -718,7 +729,7 @@ let LV=null,lvRaf=0,wake=null;
 async function lockOn(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV&&AU&&!AU.paused)lockOn();if(document.hidden)hush()});
 const sayMove=t=>{if(isEs())return bx().calls==='numeros'&&isP(t)?ES[t][1]:t==='GO'?'Sin parar, diez segundos, ya':ES[t][0];return sayT(t)};
-function startTimer(o){audioPrep();const w=Math.max(0,Math.min(6,wIdx(o.src&&o.src.date||todayS)));
+function startTimer(o){audioPrep();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const w=Math.max(0,Math.min(6,wIdx(o.src&&o.src.date||todayS)));
   const pool=o.focus==='sem'?[]:bpool(o.focus,w);if(o.focus!=='sem'&&!pool.length){toast(o.focus==='meus'?'Salve um combo seu na aba Boxe primeiro':'Sem combinações para esse foco');return false}
   if(!window.Core){toast('O timer não carregou: feche e abra o app');return false}
   const fx=topFaults(4).slice(0,2).map(([k])=>FA[k][1]),fc=o.focus==='semana'?[COMBO[w][1].replace(/^./,c=>c.toUpperCase()),...BF.semana.cues]:(BF[o.focus]||BF.mix).cues;
@@ -734,7 +745,7 @@ function startTimer(o){audioPrep();const w=Math.max(0,Math.min(6,wIdx(o.src&&o.s
   lockOn();media();cancelAnimationFrame(lvRaf);loop();return true}
 const now=()=>AU?AU.currentTime||0:0;
 function loop(){if(!LV)return;frame();lvRaf=requestAnimationFrame(loop)}
-function media(){if(!('mediaSession' in navigator))return;const h=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};h('play',()=>togglePlay());h('pause',()=>togglePlay());h('nexttrack',()=>skipStep())}
+function media(){if(!('mediaSession' in navigator))return;const h=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};h('play',()=>{if(AU&&AU.paused)togglePlay()});h('pause',()=>{if(AU&&!AU.paused)togglePlay()});h('nexttrack',()=>skipStep())}
 function frame(){const L=LV,t=now(),done=t>=L.total-.02&&t>0;if(done&&!L.ended)return finishTimer(true);
   const i=Core.stepAt(L.steps,t),st=L.steps[i],rem=st.start+st.sec-t,playing=AU&&!AU.paused&&!AU.ended;
   if(i!==L.i){L.i=i;hush();$('lvCall').textContent='';animate([]);
@@ -748,13 +759,13 @@ function frame(){const L=LV,t=now(),done=t>=L.total-.02&&t>0;if(done&&!L.ended)r
     if(st.kind==='rest'&&L.said!==i&&t>=st.start+3.4&&rem>2){L.said=i;say(isEs()?'Descanso. Respira por la nariz.':'Descanso. Respire pelo nariz.')}
     if(st.kind==='work'&&L.focus!=='sem'&&t>=L.next)callOut(st,t,rem)}
   const s=Math.max(0,Math.ceil(rem-.001));const c=mm(s);if($('lvClock').textContent!==c)$('lvClock').textContent=c;
-  $('lvPh').textContent=playing?st.name:'Pausado';$('lvRd').textContent=L.test?'':`Round ${Math.max(1,L.steps.filter((x,j)=>x.kind==='work'&&j<=i).length)} de ${L.n}`;
+  $('lvPh').textContent=playing?st.name:LV.userPause||t<.01?'Pausado':'Retomando…';$('lvRd').textContent=L.test?'':`Round ${Math.max(1,L.steps.filter((x,j)=>x.kind==='work'&&j<=i).length)} de ${L.n}`;
   $('lvBar').style.width=Math.min(100,Math.max(0,(1-rem/st.sec)*100))+'%';
   const bt=playing?'Pausar':t<.01?'Começar':'Continuar';if($('lvPause').textContent!==bt)$('lvPause').textContent=bt}
 function callOut(st,t,rem){const L=LV,end=st.start+st.sec,warn=st.sec>=30;
   L.calls++;let text,seq=null;
   if(L.calls%5===0&&!isEs()){text=L.cues[Math.floor(L.calls/5)%L.cues.length]}
-  else{let c,g=0;do c=L.pool[Math.floor(Math.random()*L.pool.length)];while(L.pool.length>1&&c===L.last&&g++<9);if(c[0]==='GO'&&rem<15)c=['1','2'];L.last=c;seq=c.map(mirror);text=seq.map(sayMove).join(', ')}
+  else{let c,g=0;do c=L.pool[Math.floor(Math.random()*L.pool.length)];while(L.pool.length>1&&c===L.last&&g++<9);if(c[0]==='GO'&&rem<15)c=['7','2'];L.last=c;seq=c.map(mirror);text=seq.map(sayMove).join(', ')}
   const len=(text.length*.07+.5)*1.1/(+bx().rate||1.1);
   if(warn&&rem>8.7&&rem-len<10.6){L.calls--;L.next=end-8.7;return}
   if(rem-len<3.6){L.calls--;L.next=Infinity;return}
@@ -763,8 +774,8 @@ function callOut(st,t,rem){const L=LV,end=st.start+st.sec,warn=st.sec>=30;
   else{$('lvCue').textContent=text;L.next=t+Math.max(3.8,len+1)}
   say(text)}
 function roundsDone(t){return LV.steps.filter(s=>s.kind==='work'&&(s.start+s.sec<=t+.05||(t>s.start&&t-s.start>=s.sec*.5))).length}
-async function togglePlay(){if(!LV||!AU)return;if(!AU.paused&&!AU.ended){AU.pause();hush();return}
-  audioPrep();try{await AU.play();$('lvPause').textContent='Pausar'}catch(e){toast('O iPhone não deixou tocar o som. Toque de novo.')}lockOn()}
+async function togglePlay(){if(!LV||!AU)return;if(!AU.paused&&!AU.ended){LV.userPause=true;AU.pause();hush();return}
+  LV.userPause=false;audioPrep();try{await AU.play();$('lvPause').textContent='Pausar'}catch(e){toast('O iPhone não deixou tocar o som. Toque de novo.')}lockOn()}
 function skipStep(){if(!LV)return;const i=Core.stepAt(LV.steps,now());hush();try{AU.currentTime=i+1<LV.steps.length?LV.steps[i+1].start:LV.total}catch(e){}}
 function closeLive(){cancelAnimationFrame(lvRaf);hush();animate([]);try{AU&&AU.pause()}catch(e){}$('live').hidden=true;document.body.style.overflow='';try{wake&&wake.release()}catch(e){}wake=null;
   try{navigator.mediaSession.metadata=null}catch(e){}}
@@ -809,12 +820,12 @@ $('t30').onclick=()=>startTimer({title:'Socos retos em 30 s',test:'socos',n:1,wo
 $('tech').innerHTML=TECH.map(([n,t,h,m,d,f])=>`<article><span class="n" aria-hidden="true">${n}</span><div><h4>${t}</h4><p>${h}</p><p><b>Erro comum</b> ${m.replace(/^./,c=>c.toUpperCase())}</p><p><b>Drill</b> ${d.replace(/^./,c=>c.toUpperCase())}</p><button class="tbtn" type="button" data-tf="${f}">Treinar ${BF[f].n.toLowerCase()}</button></div></article>`).join('');
 $('tech').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(b){const f=b.dataset.tf;openT({title:BF[f].n,n:4,work:180,rest:60,focus:f,pace:2,src:null})}});
 let cb=[];
-$('cbKeys').innerHTML=Object.keys(MV).filter(k=>k!=='GO').sort((a,b)=>isP(b)-isP(a)).map(k=>`<button type="button" data-m="${k}"${isP(k)?' class="p"':''}>${isP(k)?k[0]+(k[1]?' c':'')+' · ':''}${MV[k][0]}</button>`).join('');
+$('cbKeys').innerHTML=[...PUN,...Object.keys(MV).filter(k=>!isP(k)&&k!=='GO')].map(k=>`<button type="button" data-m="${k}"${isP(k)?' class="p"':''}>${isP(k)?num(k)+' · ':''}${MV[k][0]}</button>`).join('');
 const cbDraw=()=>{$('cbNow').innerHTML=cb.map(t=>`<span>${esc(lbl(t))}</span>`).join('')||'<span class="meta" style="border:0;background:none;padding:0">Nada ainda</span>';$('cbSave').disabled=$('cbBack').disabled=!cb.length};
 $('cbKeys').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&cb.length<8){cb.push(b.dataset.m);cbDraw()}});
 $('cbBack').onclick=()=>{cb.pop();cbDraw()};
 $('cbSave').onclick=()=>{if(!cb.length)return;put('cb_'+uid(),{kind:'combo',moves:cb.map(mirror),ts:Date.now()});cb=[];cbDraw();toast('Combo salvo')};
-function renderBoxe(){const B=bx(),ch=(k,o)=>`<div class="chips sm">${o.map(([v,t])=>`<button type="button" class="chip" data-bx="${k}" data-v="${v}" aria-pressed="${String(B[k])===String(v)}">${t}</button>`).join('')}</div>`;
+function renderBoxe(){migrateCombos();const B=bx(),ch=(k,o)=>`<div class="chips sm">${o.map(([v,t])=>`<button type="button" class="chip" data-bx="${k}" data-v="${v}" aria-pressed="${String(B[k])===String(v)}">${t}</button>`).join('')}</div>`;
   $('bxset').innerHTML=`<span class="lab">Base</span>${ch('stance',[['orto','Ortodoxo, pé esquerdo na frente'],['canhoto','Canhoto, pé direito na frente']])}<span class="lab">O treinador fala</span>${ch('calls',[['nomes','Nomes: jab, direto'],['numeros','Números: um, dois']])}<span class="lab">Nível das combinações</span>${ch('level',[[1,'Iniciante'],[2,'Intermediário'],[3,'Avançado']])}<span class="lab">Voz</span>${ch('voice',[[true,'Ligada'],[false,'Desligada']])}<span class="lab">Qual voz</span><div class="row" style="margin-top:6px"><select id="bxvoice" aria-label="Voz do treinador" style="flex:1 1 220px"></select><button type="button" class="btn ghost" data-vtest>Testar voz</button></div><p class="meta" id="bxvnote" style="margin:6px 0 0;font-size:14px"></p><span class="lab">Velocidade da voz</span>${ch('rate',[[0.95,'Calma'],[1.1,'Normal'],[1.25,'Rápida']])}`;fillVoices();
   const C=list('combo').sort((a,b)=>(a.ts||0)-(b.ts||0));
   $('cbList').innerHTML=C.length?C.map(c=>`<li><span class="combo">${(c.moves||[]).map(t=>`<span>${esc(lbl(mirror(t)))}</span>`).join('')}</span><button class="x" data-del="${esc(c.id)}" aria-label="Apagar combo">×</button></li>`).join(''):'<li class="meta">Nenhum combo salvo.</li>';cbDraw()}
