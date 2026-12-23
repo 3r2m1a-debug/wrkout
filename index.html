@@ -333,6 +333,7 @@ nav button{flex:1 1 auto}
 </div>
 <div id="toast"></div>
 <script src="bells.js"></script>
+<script src="core.js"></script>
 
 <script>
 {
@@ -649,7 +650,7 @@ const TECH=[['1','Jab','Empurre com o pé de trás e mande a mão da frente reta
 ['A','Aparar e bloquear','Aparar: desvie o soco reto com a palma. Bloquear: luva colada na cabeça ou cotovelo nas costelas, e absorva.','esticar a mão para buscar o soco.','peça para alguém soltar jabs lentos. Cada aparada menor que a largura da mão.','defesa'],
 ['F','Footwork','Para a esquerda, o pé esquerdo sai primeiro; para a direita, o direito. O outro pé acompanha a mesma distância. No pivô, gire na ponta do pé da frente e leve o de trás.','cruzar os pés ou pular.','fita no chão: um pé de cada lado enquanto circula.','pes']];
 
-const BXD={kind:'bx',stance:'orto',calls:'nomes',voice:true,level:2};
+const BXD={kind:'bx',stance:'orto',calls:'nomes',voice:true,level:2,rate:1.1,vname:null};
 const bx=()=>({...BXD,...(entries.get('bx')||{})});
 const setBx=p=>put('bx',{...bx(),...p,kind:'bx'});
 const mm=s=>Math.floor(s/60)+':'+pad(s%60);
@@ -680,17 +681,19 @@ function tspec(b,key,date){
   const pool=/footwork e defesa/.test(low)?'defpes':(key==='tec'||/combinação|drillando/.test(low))?'semana':'mix';
   return{title:bname(b),n,work,rest,focus:quiet?'sem':pool,pace:/leve/.test(low)?1:/forte/.test(low)?3:2,src:{date,key}}}
 
-/* ---------- som ---------- */
-let AC=null,SND=null;
-function dec(b64,sr){const bin=atob(b64),n=bin.length,R=22050,m=Math.floor(n*R/sr),buf=AC.createBuffer(1,m,R),d=buf.getChannelData(0);let pk=1e-6;
-  for(let i=0;i<m;i++){const x=i*sr/R,j=x|0,f=x-j,a=(bin.charCodeAt(j)-128)/128,c=j+1<n?(bin.charCodeAt(j+1)-128)/128:0;d[i]=a+(c-a)*f;pk=Math.max(pk,Math.abs(d[i]))}
-  for(let i=0;i<m;i++)d[i]=d[i]/pk*.95;return buf}
-function audioOn(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();const B=window.CornerBells;if(!SND&&B)SND={start:dec(B.start,B.SR),end:dec(B.end,B.SR),clap:dec(B.clap,B.SR)}}catch(e){}}
-function snd(k){if(!AC||!SND||!SND[k])return;try{const s=AC.createBufferSource();s.buffer=SND[k];s.connect(AC.destination);s.start()}catch(e){}}
-function beep(f){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.2)}catch(e){}}
-const syn=window.speechSynthesis;let VS=[];const lvs=()=>{try{VS=syn.getVoices()||[]}catch(e){}};if(syn){lvs();try{syn.addEventListener('voiceschanged',lvs)}catch(e){}}
-function say(t){if(!bx().voice||!syn||!t)return;try{syn.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';const v=VS.find(v=>/^pt[-_]BR/i.test(v.lang))||VS.find(v=>/^pt/i.test(v.lang));if(v)u.voice=v;u.rate=1.1;syn.speak(u)}catch(e){}}
+/* ---------- som: uma pista só, como no Roundz ---------- */
+let AU=null,AURL=null;
+function audioPrep(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!AU){AU=new Audio();AU.preload='auto';AU.setAttribute('playsinline','');AU.addEventListener('ended',()=>{if(LV)finishTimer(true)})}}
+const syn=window.speechSynthesis;let VS=[];
+const lvs=()=>{try{VS=syn.getVoices()||[]}catch(e){}if($('bxvoice'))fillVoices()};if(syn){lvs();try{syn.addEventListener('voiceschanged',lvs)}catch(e){}}
+const myVoices=()=>VS.filter(v=>/^(pt|es)/i.test(v.lang)).sort((a,b)=>{const r=v=>/^pt[-_]BR/i.test(v.lang)?0:/^pt/i.test(v.lang)?1:2;return r(a)-r(b)||a.name.localeCompare(b.name)});
+function curVoice(){const B=bx(),M=myVoices();return M.find(v=>v.voiceURI===B.vname)||M.find(v=>/^pt[-_]BR/i.test(v.lang))||M.find(v=>/^pt/i.test(v.lang))||null}
+const isEs=()=>{const v=curVoice();return!!(v&&/^es/i.test(v.lang))};
+function say(t,force){if((!bx().voice&&!force)||!syn||!t)return;try{syn.cancel();const u=new SpeechSynthesisUtterance(t),v=curVoice();u.lang=v?v.lang:'pt-BR';if(v)u.voice=v;u.rate=+bx().rate||1.1;syn.speak(u)}catch(e){}}
 function hush(){try{syn&&syn.cancel()}catch(e){}}
+const ES={1:['Jab','uno'],2:['Directo','dos'],3:['Gancho','tres'],4:['Gancho de atrás','cuatro'],5:['Uppercut','cinco'],6:['Uppercut de atrás','seis'],SL:['Esquiva a la izquierda'],SR:['Esquiva a la derecha'],R:['Rueda'],B:['Bloqueo'],P:['Desvía'],SB:['Paso atrás'],IN:['Entra'],CL:['Circula a la izquierda'],CR:['Circula a la derecha'],PV:['Pivote']};
+for(const n of[1,2,3,4,5,6])ES[n+'b']=[ES[n][0]+' al cuerpo',ES[n][1]+' cuerpo'];
 
 /* ---------- boneco ---------- */
 const POS={1:[181,108],2:[219,108],3:[143,128],4:[257,128],5:[180,160],6:[220,160],'1b':[178,262],'2b':[222,262],'3b':[134,306],'4b':[266,306],'5b':[176,322],'6b':[224,322]};
@@ -710,47 +713,64 @@ function animate(seq,out){hitT.forEach(clearTimeout);hitT=[];const S=$('lvFig'),
     const m={SL:[34,0],SR:[-34,0],CL:[40,0],CR:[-40,0],R:[0,-34],SB:[0,8],PV:[-50,0]}[t];const d=S.querySelector('.dm');if(m&&d&&!calm.matches)d.style.transform=`translate(${m[0]}px,${m[1]}px)`},450+i*430)));
   hitT.push(setTimeout(()=>{clr();(out||[]).forEach(e=>e.classList.remove('on'))},600+seq.length*430))}
 
-/* ---------- timer ---------- */
-let LV=null,lvI=0,lvT=0,wake=null;
+/* ---------- timer: o relógio é a própria pista de áudio (mesma lógica do Roundz) ---------- */
+let LV=null,lvRaf=0,wake=null;
 async function lockOn(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV&&!LV.paused)lockOn()});
-function startTimer(o){audioOn();const w=Math.max(0,Math.min(6,wIdx(o.src&&o.src.date||todayS)));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LV&&AU&&!AU.paused)lockOn();if(document.hidden)hush()});
+const sayMove=t=>{if(isEs())return bx().calls==='numeros'&&isP(t)?ES[t][1]:t==='GO'?'Sin parar, diez segundos, ya':ES[t][0];return sayT(t)};
+function startTimer(o){audioPrep();const w=Math.max(0,Math.min(6,wIdx(o.src&&o.src.date||todayS)));
   const pool=o.focus==='sem'?[]:bpool(o.focus,w);if(o.focus!=='sem'&&!pool.length){toast(o.focus==='meus'?'Salve um combo seu na aba Boxe primeiro':'Sem combinações para esse foco');return false}
+  if(!window.Core){toast('O timer não carregou: feche e abra o app');return false}
   const fx=topFaults(4).slice(0,2).map(([k])=>FA[k][1]),fc=o.focus==='semana'?[COMBO[w][1].replace(/^./,c=>c.toUpperCase()),...BF.semana.cues]:(BF[o.focus]||BF.mix).cues;
   const cues=[...fx,...fc,'Respire e mantenha a guarda alta'];
-  const ph=[{k:'prep',s:o.test?6:10,name:'Prepare-se'}];
-  for(let i=0;i<o.n;i++){ph.push({k:'work',s:o.work,no:i+1,name:o.test?o.title:'Round '+(i+1)});if(i<o.n-1&&o.rest>0)ph.push({k:'rest',s:o.rest,name:'Descanso'})}
-  LV={...o,w,pool,cues,ph,i:-1,done:0,pun:0,calls:0,paused:false,last:null};
-  fig();$('live').hidden=false;document.body.style.overflow='hidden';lvT=performance.now();clearInterval(lvI);lvI=setInterval(tick,100);lockOn();
-  $('lvVoice').textContent=bx().voice?'Voz ligada':'Voz desligada';$('lvPause').textContent='Pausar';nextPh();return true}
-function nextPh(){hush();const prev=LV.ph[LV.i];LV.i++;const p=LV.ph[LV.i];if(!p){if(prev&&prev.k==='work')snd('end');return endTimer()}
-  LV.left=p.s*1000;LV.nx=1800;LV.clap=false;LV.bp=3;$('lvCall').textContent='';animate([]);
-  const nw=LV.ph.slice(LV.i).find(x=>x.k==='work');
-  if(p.k==='work'){snd('start');$('lvCue').textContent=LV.focus==='sem'?'':LV.cues[(p.no-1)%LV.cues.length]}
-  else if(p.k==='rest'){snd('end');$('lvCue').textContent=`Próximo: round ${nw.no}. ${LV.cues[(nw.no-1)%LV.cues.length]}.`;const me=p;setTimeout(()=>LV&&!LV.paused&&LV.ph[LV.i]===me&&say('Descanso. Respire pelo nariz.'),2600)}
-  else{$('lvCue').textContent=LV.test?`${LV.title}. Conte os socos.`:`${LV.title}. ${LV.n} round${LV.n>1?'s':''} de ${mm(LV.work)}.`;say($('lvCue').textContent+' Prepare-se.')}
-  draw()}
-function draw(){const p=LV.ph[LV.i];if(!p)return;const s=Math.max(0,Math.ceil(LV.left/1000));$('live').dataset.k=p.k;$('lvClock').textContent=mm(s);
-  $('lvPh').textContent=LV.paused?'Pausado':p.name;$('lvRd').textContent=LV.test?'':`Round ${Math.max(1,LV.ph.filter((x,i)=>x.k==='work'&&i<=LV.i).length)} de ${LV.n}`;
-  $('lvBar').style.width=Math.min(100,(1-LV.left/(p.s*1000))*100)+'%'}
-function tick(){const now=performance.now(),dt=now-lvT;lvT=now;if(!LV||LV.paused)return;
-  if(dt>5000){setP(true);$('lvCue').textContent='Pausado porque a tela apagou.';return}
-  const p=LV.ph[LV.i];LV.left-=dt;LV.nx-=dt;
-  if(LV.left<=0){if(p.k==='work')LV.done++;return nextPh()}
-  if(p.k==='work'&&!LV.clap&&LV.left<10500&&p.s>20){LV.clap=true;snd('clap');if(!LV.test)setTimeout(()=>LV&&!LV.paused&&say('Dez segundos'),900);LV.nx=Math.max(LV.nx,2600)}
-  if(p.k!=='work'&&LV.bp>0&&LV.left<LV.bp*1000){beep(LV.bp===1?1760:1320);LV.bp--}
-  if(p.k==='work'&&LV.focus!=='sem'&&LV.nx<=0&&LV.left>3500)callOut(p);
-  draw()}
-function callOut(p){LV.calls++;
-  if(LV.calls%5===0){const c=LV.cues[Math.floor(LV.calls/5)%LV.cues.length];$('lvCue').textContent=c;say(c);LV.nx=3800;return}
-  let c,g=0;do c=LV.pool[Math.floor(Math.random()*LV.pool.length)];while(LV.pool.length>1&&c===LV.last&&g++<9);if(c[0]==='GO'&&LV.left<14000)c=['1','2'];LV.last=c;
-  const seq=c.map(mirror);$('lvCall').innerHTML=seq.map(t=>`<span>${esc(lbl(t))}</span>`).join('');say(seq.map(sayT).join(', '));animate(seq,[...$('lvCall').children]);
-  LV.pun+=seq.filter(isP).length;LV.nx=c[0]==='GO'?17000:[5200,3600,2300][cl(LV.pace,1,3)-1]+seq.length*480}
-function setP(v){if(!LV)return;LV.paused=v;if(v)hush();else{audioOn();lockOn();lvT=performance.now()}$('lvPause').textContent=v?'Continuar':'Pausar';draw()}
-function closeLive(){clearInterval(lvI);hush();animate([]);$('live').hidden=true;document.body.style.overflow='';try{wake&&wake.release()}catch(e){}wake=null}
+  const steps=Core.buildSteps({prepare:o.test?6:10,cycles:1,cooldown:0,series:[{rounds:o.n,items:[{name:'Round',sec:o.work,kind:'work'},{name:'Descanso',sec:o.rest,kind:'rest'}]}]});
+  let r=0;steps.forEach(s=>{if(s.kind==='work'){s.no=++r;s.name=o.test?o.title:'Round '+r}else if(s.kind==='prepare')s.name='Prepare-se'});
+  const tr=Core.makeTrack(steps,{bell:true,bellVol:1,ticks:true,tickVol:.85,warn:true});
+  if(AURL)URL.revokeObjectURL(AURL);AURL=URL.createObjectURL(new Blob([tr.bytes],{type:'audio/wav'}));AU.src=AURL;try{AU.load();AU.currentTime=0}catch(e){}
+  LV={...o,w,pool,cues,steps,total:steps.reduce((a,s)=>a+s.sec,0),i:-1,pun:0,calls:0,last:null,next:0,said:-1,ended:false};
+  fig();$('live').hidden=false;document.body.style.overflow='hidden';
+  $('lvVoice').textContent=bx().voice?'Voz ligada':'Voz desligada';
+  const p=AU.play();if(p&&p.catch)p.catch(()=>toast('Toque em Começar para ligar o som'));
+  lockOn();media();cancelAnimationFrame(lvRaf);loop();return true}
+const now=()=>AU?AU.currentTime||0:0;
+function loop(){if(!LV)return;frame();lvRaf=requestAnimationFrame(loop)}
+function media(){if(!('mediaSession' in navigator))return;const h=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};h('play',()=>togglePlay());h('pause',()=>togglePlay());h('nexttrack',()=>skipStep())}
+function frame(){const L=LV,t=now(),done=t>=L.total-.02&&t>0;if(done&&!L.ended)return finishTimer(true);
+  const i=Core.stepAt(L.steps,t),st=L.steps[i],rem=st.start+st.sec-t,playing=AU&&!AU.paused&&!AU.ended;
+  if(i!==L.i){L.i=i;hush();$('lvCall').textContent='';animate([]);
+    const k=st.kind==='prepare'?'prep':st.kind;$('live').dataset.k=k;const nw=L.steps.slice(i).find(x=>x.kind==='work');
+    if(k==='work'){$('lvCue').textContent=L.focus==='sem'?'':L.cues[(st.no-1)%L.cues.length];L.next=st.start+2.8}
+    else if(k==='rest')$('lvCue').textContent=nw?`Próximo: round ${nw.no}. ${L.cues[(nw.no-1)%L.cues.length]}.`:'';
+    else{$('lvCue').textContent=L.test?`${L.title}. Conte os socos.`:`${L.title}. ${L.n} round${L.n>1?'s':''} de ${mm(L.work)}.`}
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:'WRKOUT · '+L.title})}catch(e){}}
+  if(playing&&!document.hidden){
+    if(st.kind==='prepare'&&L.said!==i&&t-st.start<1.5){L.said=i;say(isEs()?`${L.n} rounds. Prepárate.`:$('lvCue').textContent+' Prepare-se.')}
+    if(st.kind==='rest'&&L.said!==i&&t>=st.start+3.4&&rem>2){L.said=i;say(isEs()?'Descanso. Respira por la nariz.':'Descanso. Respire pelo nariz.')}
+    if(st.kind==='work'&&L.focus!=='sem'&&t>=L.next)callOut(st,t,rem)}
+  const s=Math.max(0,Math.ceil(rem-.001));const c=mm(s);if($('lvClock').textContent!==c)$('lvClock').textContent=c;
+  $('lvPh').textContent=playing?st.name:'Pausado';$('lvRd').textContent=L.test?'':`Round ${Math.max(1,L.steps.filter((x,j)=>x.kind==='work'&&j<=i).length)} de ${L.n}`;
+  $('lvBar').style.width=Math.min(100,Math.max(0,(1-rem/st.sec)*100))+'%';
+  const bt=playing?'Pausar':t<.01?'Começar':'Continuar';if($('lvPause').textContent!==bt)$('lvPause').textContent=bt}
+function callOut(st,t,rem){const L=LV,end=st.start+st.sec,warn=st.sec>=30;
+  L.calls++;let text,seq=null;
+  if(L.calls%5===0&&!isEs()){text=L.cues[Math.floor(L.calls/5)%L.cues.length]}
+  else{let c,g=0;do c=L.pool[Math.floor(Math.random()*L.pool.length)];while(L.pool.length>1&&c===L.last&&g++<9);if(c[0]==='GO'&&rem<15)c=['1','2'];L.last=c;seq=c.map(mirror);text=seq.map(sayMove).join(', ')}
+  const len=(text.length*.07+.5)*1.1/(+bx().rate||1.1);
+  if(warn&&rem>8.7&&rem-len<10.6){L.calls--;L.next=end-8.7;return}
+  if(rem-len<3.6){L.calls--;L.next=Infinity;return}
+  if(seq){$('lvCall').innerHTML=seq.map(x=>`<span>${esc(lbl(x))}</span>`).join('');animate(seq,[...$('lvCall').children]);L.pun+=seq.filter(isP).length;
+    L.next=t+(seq[0]==='GO'?17:[5.2,3.6,2.3][cl(L.pace,1,3)-1]+seq.length*.48)}
+  else{$('lvCue').textContent=text;L.next=t+Math.max(3.8,len+1)}
+  say(text)}
+function roundsDone(t){return LV.steps.filter(s=>s.kind==='work'&&(s.start+s.sec<=t+.05||(t>s.start&&t-s.start>=s.sec*.5))).length}
+async function togglePlay(){if(!LV||!AU)return;if(!AU.paused&&!AU.ended){AU.pause();hush();return}
+  audioPrep();try{await AU.play();$('lvPause').textContent='Pausar'}catch(e){toast('O iPhone não deixou tocar o som. Toque de novo.')}lockOn()}
+function skipStep(){if(!LV)return;const i=Core.stepAt(LV.steps,now());hush();try{AU.currentTime=i+1<LV.steps.length?LV.steps[i+1].start:LV.total}catch(e){}}
+function closeLive(){cancelAnimationFrame(lvRaf);hush();animate([]);try{AU&&AU.pause()}catch(e){}$('live').hidden=true;document.body.style.overflow='';try{wake&&wake.release()}catch(e){}wake=null;
+  try{navigator.mediaSession.metadata=null}catch(e){}}
 let tally=null;try{tally=JSON.parse(localStorage.getItem('wrkout.tally')||'null')}catch(e){}
 const setTally=t=>{tally=t;try{t?localStorage.setItem('wrkout.tally',JSON.stringify(t)):localStorage.removeItem('wrkout.tally')}catch(e){}};
-function endTimer(){const o=LV;closeLive();LV=null;if(!o)return;
+function finishTimer(full){const o=LV;if(!o||o.ended)return;o.ended=true;o.done=full?o.n:roundsDone(now());closeLive();LV=null;
   if(o.test){document.querySelector('nav button[data-tab=prog]').click();$('tkind').value=o.test;$('tval').focus();toast('Digite quantos socos você deu');return}
   if(!o.done)return;
   const d=o.src&&o.src.date||todayS,prev=tally&&tally.date===d?tally:{date:d,rounds:0,pun:0};setTally({date:d,key:o.src&&o.src.key||'extra',rounds:prev.rounds+o.done,pun:prev.pun+o.pun});
@@ -758,9 +778,9 @@ function endTimer(){const o=LV;closeLive();LV=null;if(!o)return;
   if(o.src&&o.src.i!=null&&run&&run.date===d&&run.key===o.src.key){if(!(run.marks||{})[o.src.i]){put('run',{...run,marks:{...run.marks,[o.src.i]:Date.now()}});auto=true}}
   $('dmsg').textContent=`${o.done} round${o.done>1?'s':''} de ${mm(o.work)}${o.pun?` · ${o.pun} socos chamados`:''}.`+(auto?' Bloco marcado como feito.':'')+(run&&run.date===d?' Siga com os próximos blocos.':' Quando registrar o treino, os rounds já aparecem preenchidos.');
   $('dlog').hidden=!!(run&&run.date===d);$('ddlg').classList.add('on')}
-$('lvPause').onclick=()=>setP(!LV.paused);
-$('lvSkip').onclick=()=>{if(!LV)return;if(LV.paused)setP(false);const p=LV.ph[LV.i];if(p&&p.k==='work'&&LV.left<p.s*1000*.5)LV.done++;nextPh()};
-$('lvEnd').onclick=()=>{if(!LV)return;const p=LV.ph[LV.i];if(p&&p.k==='work'&&LV.left<p.s*1000*.5)LV.done++;snd('end');endTimer()};
+$('lvPause').onclick=()=>togglePlay();
+$('lvSkip').onclick=()=>skipStep();
+$('lvEnd').onclick=()=>finishTimer(false);
 $('lvVoice').onclick=()=>{const v=!bx().voice;setBx({voice:v});if(!v)hush();$('lvVoice').textContent=v?'Voz ligada':'Voz desligada'};
 $('dclose').onclick=()=>$('ddlg').classList.remove('on');
 $('dlog').onclick=()=>{$('ddlg').classList.remove('on');const t=tally;if(t){sel=t.date;openLog(t.key&&TYPES[t.key]?t.key:'extra')}};
@@ -795,10 +815,15 @@ $('cbKeys').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if
 $('cbBack').onclick=()=>{cb.pop();cbDraw()};
 $('cbSave').onclick=()=>{if(!cb.length)return;put('cb_'+uid(),{kind:'combo',moves:cb.map(mirror),ts:Date.now()});cb=[];cbDraw();toast('Combo salvo')};
 function renderBoxe(){const B=bx(),ch=(k,o)=>`<div class="chips sm">${o.map(([v,t])=>`<button type="button" class="chip" data-bx="${k}" data-v="${v}" aria-pressed="${String(B[k])===String(v)}">${t}</button>`).join('')}</div>`;
-  $('bxset').innerHTML=`<span class="lab">Base</span>${ch('stance',[['orto','Ortodoxo, pé esquerdo na frente'],['canhoto','Canhoto, pé direito na frente']])}<span class="lab">O treinador fala</span>${ch('calls',[['nomes','Nomes: jab, direto'],['numeros','Números: um, dois']])}<span class="lab">Nível das combinações</span>${ch('level',[[1,'Iniciante'],[2,'Intermediário'],[3,'Avançado']])}<span class="lab">Voz</span>${ch('voice',[[true,'Ligada'],[false,'Desligada']])}`;
+  $('bxset').innerHTML=`<span class="lab">Base</span>${ch('stance',[['orto','Ortodoxo, pé esquerdo na frente'],['canhoto','Canhoto, pé direito na frente']])}<span class="lab">O treinador fala</span>${ch('calls',[['nomes','Nomes: jab, direto'],['numeros','Números: um, dois']])}<span class="lab">Nível das combinações</span>${ch('level',[[1,'Iniciante'],[2,'Intermediário'],[3,'Avançado']])}<span class="lab">Voz</span>${ch('voice',[[true,'Ligada'],[false,'Desligada']])}<span class="lab">Qual voz</span><div class="row" style="margin-top:6px"><select id="bxvoice" aria-label="Voz do treinador" style="flex:1 1 220px"></select><button type="button" class="btn ghost" data-vtest>Testar voz</button></div><p class="meta" id="bxvnote" style="margin:6px 0 0;font-size:14px"></p><span class="lab">Velocidade da voz</span>${ch('rate',[[0.95,'Calma'],[1.1,'Normal'],[1.25,'Rápida']])}`;fillVoices();
   const C=list('combo').sort((a,b)=>(a.ts||0)-(b.ts||0));
   $('cbList').innerHTML=C.length?C.map(c=>`<li><span class="combo">${(c.moves||[]).map(t=>`<span>${esc(lbl(mirror(t)))}</span>`).join('')}</span><button class="x" data-del="${esc(c.id)}" aria-label="Apagar combo">×</button></li>`).join(''):'<li class="meta">Nenhum combo salvo.</li>';cbDraw()}
-$('bxset').addEventListener('click',e=>{const b=e.target.closest('[data-bx]');if(!b)return;const k=b.dataset.bx,v=b.dataset.v;setBx({[k]:k==='level'?+v:k==='voice'?v==='true':v})});
+$('bxset').addEventListener('click',e=>{if(e.target.closest('[data-vtest]')){say(isEs()?'Jab, directo, gancho. Esquiva a la derecha.':'Jab, direto, gancho. Esquiva à direita.',true);return}
+  const b=e.target.closest('[data-bx]');if(!b)return;const k=b.dataset.bx,v=b.dataset.v;setBx({[k]:k==='level'||k==='rate'?+v:k==='voice'?v==='true':v})});
+$('bxset').addEventListener('change',e=>{if(e.target.id==='bxvoice'){setBx({vname:e.target.value||null});say(isEs()?'Jab, directo, gancho.':'Jab, direto, gancho.',true)}});
+function fillVoices(){const S=$('bxvoice');if(!S)return;const M=myVoices(),cur=curVoice(),B=bx();
+  S.innerHTML=`<option value="">Automática${cur?' ('+esc(cur.name)+')':''}</option>`+M.map(v=>`<option value="${esc(v.voiceURI)}"${B.vname===v.voiceURI?' selected':''}>${esc(v.name)} · ${esc(v.lang)}${v.localService===false?' · online':''}</option>`).join('');
+  $('bxvnote').textContent=M.length?'Para uma voz mais natural no iPhone, baixe uma voz “Melhorada” ou “Premium” em Ajustes > Acessibilidade > Conteúdo Falado > Vozes > Português. Depois ela aparece aqui. Com voz em espanhol, os golpes são falados em espanhol e as dicas só aparecem na tela.':'Este navegador não mostrou vozes. Abra de novo o app para carregar a lista.'}
 
 /* ---------- registro: técnica e o que escapou ---------- */
 let fq=null,ff=new Set();
