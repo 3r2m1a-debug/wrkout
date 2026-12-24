@@ -157,6 +157,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime);outline:0;box-s
 #frpe{accent-color:#9fbf00}
 #flifts{display:grid;gap:8px}
 .lrow{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 4.5em;gap:8px;align-items:center;font-size:15px}
+.mk{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;background:conic-gradient(var(--lime) calc(var(--p,0)*1turn),light-dark(#0b0b0b,#f4f4f2) 0)}
+.mk.hold{transform:scale(1.12)}
+.mk span{position:absolute;inset:3px;border-radius:50%;background:light-dark(#0b0b0b,#f4f4f2);display:grid;place-items:center;pointer-events:none}
+#cd{position:fixed;inset:0;z-index:40;background:#000;color:#f4f4f2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));-webkit-user-select:none;user-select:none}
+#cd.on{display:flex}
+#cd p{margin:0;font-family:var(--m);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8a8a86;text-align:center}
+#cdn{font-weight:500;font-size:min(48vw,260px);line-height:1;letter-spacing:-.04em;color:var(--lime);font-variant-numeric:tabular-nums}
+#cdx{background:#1c1c1c;color:#f4f4f2;border:1px solid #333;border-radius:99px;min-height:64px;min-width:min(80vw,320px);font-size:20px;font-weight:600}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#f4f4f2;color:#000;padding:11px 18px;border-radius:99px;font-size:15px;font-weight:500;display:none;z-index:30;max-width:calc(100% - 32px);box-shadow:0 8px 24px #0006}
 #xdlg{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:20}
 #xdlg.on{display:flex}
@@ -331,6 +339,7 @@ nav button{flex:1 1 auto}
   <div class="lvst"><div><div id="lvClock" role="timer">0:00</div><div id="lvCall"></div><p id="lvCue"></p></div><svg id="lvFig" viewBox="40 30 320 400" aria-hidden="true"></svg></div>
   <div class="lvb"><button class="btn" type="button" id="lvPause">Pausar</button><button class="btn ghost" type="button" id="lvSkip">Pular</button><button class="btn ghost" type="button" id="lvVoice">Voz</button><button class="btn ghost" type="button" id="lvEnd">Encerrar</button></div>
 </div>
+<div id="cd" role="dialog" aria-modal="true" aria-labelledby="cdn"><p>O treino começa em</p><div id="cdn" aria-live="assertive">3</div><button type="button" id="cdx">Cancelar</button></div>
 <div id="toast"></div>
 <script src="bells.js"></script>
 <script src="core.js"></script>
@@ -481,7 +490,7 @@ function render(){
       const s=session(k,w,eqE.items,sel);
       const run=entries.get('run');const runOn=run&&run.date===sel&&run.key===k;
       const segs=runOn?segments(run,s.blocks):{};
-      const markBtn=i=>segs[i]?`<span class="mkd">✓ ${hhmm(segs[i].e)} · ${Math.max(1,Math.round((segs[i].e-segs[i].s)/6e4))} min</span>`:`<button class="mk" data-mark="${i}" aria-label="Terminei este bloco">✓</button>`;
+      const markBtn=i=>segs[i]?`<span class="mkd">✓ ${hhmm(segs[i].e)} · ${Math.max(1,Math.round((segs[i].e-segs[i].s)/6e4))} min</span>`:`<button class="mk" data-mark="${i}" aria-label="Segure para marcar este bloco como feito"><span>✓</span></button>`;
       const have=eqE.items.length?eqE.items.map(e=>EQ[e]).join(', '):'nada além do corpo';
       $('todaycard').innerHTML=`<span class="pill ${s.level}">${s.level}</span><h2>${esc(s.label)}</h2><p class="meta">${fmt(sel)}${sel===todayS?' · hoje':''} · ~${s.min} min</p>
       <p class="eqline">Com: ${esc(have)} <button class="link" data-eqedit>alterar</button></p>
@@ -544,9 +553,9 @@ document.body.addEventListener('click',e=>{
   if(e.target.closest('[data-eqok]')){eqEdit=false;put('eq_'+sel,{kind:'eq',date:sel,items:ALL.filter(x=>draft.s.has(x))});return}
   if(e.target.closest('[data-eqedit]')){eqEdit=true;draft=null;render();return}
   if(e.target.closest('[data-eqcancel]')){eqEdit=false;render();return}
-  if(e.target.closest('[data-start]')){put('run',{kind:'run',date:sel,key:planKey(sel),start:Date.now(),marks:{}});toast('Cronômetro iniciado');return}
-  const mk=e.target.closest('[data-mark]');if(mk){const r={...entries.get('run')};r.marks={...r.marks,[mk.dataset.mark]:Date.now()};put('run',r);return}
-  if(e.target.closest('[data-stop]')){del('run');return}
+  if(e.target.closest('[data-start]')){startCountdown(sel,planKey(sel));return}
+  if(e.target.closest('[data-mark]'))return;
+  if(e.target.closest('[data-stop]')){if(confirm('Cancelar o cronômetro? Os blocos marcados se perdem.'))del('run');return}
   if(e.target.closest('[data-finish]')){const r=entries.get('run');const eq=(entries.get('eq_'+r.date)||{}).items;const bl=session(r.key,Math.max(0,Math.min(6,wIdx(r.date))),eq,r.date).blocks;
     const sg=segments(r,bl);pendingTL={start:r.start,end:Date.now(),segs:Object.values(sg).sort((a,b)=>a.s-b.s)};
     openLog(r.key);$('fmin').value=Math.max(1,Math.round((pendingTL.end-r.start)/6e4));return}
@@ -555,6 +564,33 @@ document.body.addEventListener('click',e=>{
 });
 $('ftype').addEventListener('change',buildLifts);$('fdate').addEventListener('change',buildLifts);
 $('frpe').addEventListener('input',e=>$('rpev').textContent=e.target.value);
+
+/* ---------- contagem 3-2-1 antes de iniciar ---------- */
+let cdT=null;
+function startCountdown(d,k){
+  clearInterval(cdT);let n=3;$('cdn').textContent=n;$('cd').classList.add('on');$('cdx').focus();
+  cdT=setInterval(()=>{n--;if(n>0){$('cdn').textContent=n;return}
+    clearInterval(cdT);cdT=null;$('cd').classList.remove('on');
+    put('run',{kind:'run',date:d,key:k,start:Date.now(),marks:{}});toast('Cronômetro iniciado')},1000);
+}
+$('cdx').addEventListener('click',()=>{clearInterval(cdT);cdT=null;$('cd').classList.remove('on');toast('Início cancelado')});
+
+/* ---------- segurar para marcar bloco ---------- */
+const HOLD=2000;let hold=null;
+function holdEnd(done){if(!hold)return;cancelAnimationFrame(hold.raf);const b=hold.b;b.classList.remove('hold');b.style.removeProperty('--p');
+  const h=hold;hold=null;
+  if(done){const r=entries.get('run');if(!r)return;put('run',{...r,marks:{...r.marks,[h.i]:h.t0}});toast('Bloco marcado')}
+  else if(Date.now()-h.t0<400)toast('Segure o ✓ até completar o círculo')}
+function holdTick(){if(!hold)return;const p=Math.min(1,(performance.now()-hold.p0)/HOLD);hold.b.style.setProperty('--p',p);
+  if(p>=1)holdEnd(true);else hold.raf=requestAnimationFrame(holdTick)}
+document.body.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-mark]');if(!b||hold)return;
+  e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}
+  hold={b,i:b.dataset.mark,t0:Date.now(),p0:performance.now(),raf:0};b.classList.add('hold');hold.raf=requestAnimationFrame(holdTick)});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>document.body.addEventListener(t,()=>holdEnd(false)));
+document.body.addEventListener('contextmenu',e=>{if(e.target.closest('[data-mark]'))e.preventDefault()});
+document.body.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('[data-mark]');if(!b||e.repeat||(e.key!==' '&&e.key!=='Enter'))return;e.preventDefault();
+  hold={b,i:b.dataset.mark,t0:Date.now(),p0:performance.now(),raf:0};b.classList.add('hold');hold.raf=requestAnimationFrame(holdTick)});
+document.body.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')holdEnd(false)});
 $('fcancel').addEventListener('click',()=>{$('dlg').classList.remove('on');pendingTL=null});
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')});
 $('f').addEventListener('submit',e=>{e.preventDefault();
